@@ -470,36 +470,36 @@ export function App() {
           {nav === "studio" && (
             <>
               <div className="hero-strip">
-                <div className="hero-stat">
+                <div className="hero-stat hero-stat-indigo">
                   <div className="hero-stat-icon">
-                    <Activity size={17} />
+                    <Activity size={18} />
                   </div>
                   <div>
                     <strong>{studioStats.total}</strong>
                     <span>Reviews Saved</span>
                   </div>
                 </div>
-                <div className="hero-stat">
-                  <div className="hero-stat-icon" style={{ color: "var(--success)", background: "rgba(16,185,129,0.14)" }}>
-                    <Sparkles size={17} />
+                <div className="hero-stat hero-stat-emerald">
+                  <div className="hero-stat-icon">
+                    <Sparkles size={18} />
                   </div>
                   <div>
                     <strong>{studioStats.avgScore}</strong>
                     <span>Avg Health Score</span>
                   </div>
                 </div>
-                <div className="hero-stat">
-                  <div className="hero-stat-icon" style={{ color: "var(--danger)", background: "rgba(244,63,94,0.14)" }}>
-                    <ShieldAlert size={17} />
+                <div className="hero-stat hero-stat-rose">
+                  <div className="hero-stat-icon">
+                    <ShieldAlert size={18} />
                   </div>
                   <div>
                     <strong>{studioStats.openCritical}</strong>
                     <span>Open Critical</span>
                   </div>
                 </div>
-                <div className="hero-stat">
-                  <div className="hero-stat-icon" style={{ color: "var(--info)", background: "rgba(56,189,248,0.14)" }}>
-                    <ShieldCheck size={17} />
+                <div className="hero-stat hero-stat-cyan">
+                  <div className="hero-stat-icon">
+                    <ShieldCheck size={18} />
                   </div>
                   <div>
                     <strong>{studioStats.resolvedTotal}</strong>

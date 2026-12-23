@@ -22,7 +22,14 @@ export function ScoreGauge({ label, value, highlight }: ScoreGaugeProps) {
   return (
     <div className="gauge-card">
       <div style={{ position: "relative", width: size, height: size }}>
-        <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+        <svg
+          width={size}
+          height={size}
+          style={{
+            transform: "rotate(-90deg)",
+            filter: `drop-shadow(0 0 8px ${color}40)`,
+          }}
+        >
           <circle
             cx={size / 2}
             cy={size / 2}
