@@ -1,6 +1,6 @@
 # DevLens AI — Code & PR Review Studio
 
-[![CI](https://github.com/YOUR_USERNAME/devlens-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/devlens-ai/actions/workflows/ci.yml)
+[![CI](https://github.com/SanthiSowjanya/DevLens-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/SanthiSowjanya/DevLens-AI/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20TypeScript-61dafb?logo=react&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20Python%203.11-009688?logo=fastapi&logoColor=white)
 ![AI](https://img.shields.io/badge/AI-Gemini%20%7C%20OpenAI%20%7C%20Local%20AST-6366f1)
