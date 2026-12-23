@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Severity = Literal["critical", "high", "medium", "low", "info"]
 Category = Literal["security", "performance", "bug", "maintainability", "style"]
+FindingStatus = Literal["open", "resolved", "ignored"]
 InputMode = Literal["code", "diff"]
 FocusArea = Literal["security", "performance", "quality", "architecture", "bugs"]
 ProviderChoice = Literal["auto", "gemini", "openai", "local"]
@@ -40,6 +41,11 @@ class FindingOut(BaseModel):
     suggestion: str
     patch_code: str | None = None
     confidence: int
+    status: FindingStatus = "open"
+
+
+class FindingStatusUpdate(BaseModel):
+    status: FindingStatus
 
 
 class ChatMessageOut(BaseModel):
@@ -95,6 +101,8 @@ class ReviewSummaryOut(BaseModel):
     lines_of_code: int
     analysis_ms: int
     findings_count: int = 0
+    open_count: int = 0
+    resolved_count: int = 0
     critical_count: int = 0
     high_count: int = 0
     created_at: datetime
@@ -113,6 +121,52 @@ class ReviewListOut(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class GitHubImportRequest(BaseModel):
+    url: str = Field(
+        min_length=12,
+        max_length=500,
+        examples=["https://github.com/tiangolo/fastapi/pull/12345"],
+    )
+    focus_areas: list[FocusArea] = Field(
+        default_factory=lambda: ["security", "performance", "quality", "bugs"]
+    )
+    provider: ProviderChoice = "auto"
+
+    @field_validator("url")
+    @classmethod
+    def validate_github_url(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not (
+            cleaned.startswith("https://github.com/")
+            or cleaned.startswith("https://raw.githubusercontent.com/")
+        ):
+            raise ValueError(
+                "Only public https://github.com/... or https://raw.githubusercontent.com/... URLs are supported."
+            )
+        return cleaned
+
+
+class ComparisonFindingItem(BaseModel):
+    rule_id: str
+    severity: Severity
+    category: Category
+    title: str
+    line_start: int | None = None
+    status: FindingStatus = "open"
+
+
+class ReviewComparisonOut(BaseModel):
+    base: ReviewSummaryOut
+    target: ReviewSummaryOut
+    overall_delta: int
+    security_delta: int
+    performance_delta: int
+    maintainability_delta: int
+    resolved_findings: list[ComparisonFindingItem]
+    new_findings: list[ComparisonFindingItem]
+    persisting_findings: list[ComparisonFindingItem]
 
 
 class ChatRequest(BaseModel):

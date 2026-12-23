@@ -81,7 +81,7 @@ class Finding(Base):
     suggestion: Mapped[str] = mapped_column(Text, nullable=False)
     patch_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence: Mapped[int] = mapped_column(Integer, nullable=False, default=85)
-
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open", index=True)  # open|resolved|ignored
 
     review: Mapped[Review] = relationship(back_populates="findings")
 

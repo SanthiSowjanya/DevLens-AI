@@ -41,13 +41,15 @@ flowchart LR
 
 ## Key Features
 
-- **Source Code & Unified PR Diff Review** — Analyze raw files or pasted/uploaded `.diff`/`.patch` files across Python, TypeScript/TSX, JavaScript, Java, Go, SQL, and C#.
-- **Structured Findings & Copyable Fix Patches** — Severity filtering (`critical`, `high`, `medium`, `low`, `info`), rule IDs, confidence scores, inline code snippets, and one-click patch copying.
-- **Health Scorecards** — Overall, Security, Performance, and Maintainability radial gauges plus complexity grade (`A`–`F`) and risk level.
+- **Source Code, Unified PR Diff & Live GitHub URL Import** — Analyze pasted/uploaded files (`.py`, `.ts`, `.tsx`, `.js`, `.java`, `.go`, `.sql`, `.cs`, `.diff`), or paste any **public GitHub Pull Request / file URL** via the SSRF-guarded importer.
+- **PR Quality Gate Banner** — Automatically evaluates merge readiness (`PASSED` vs `BLOCKED`) against configurable score and severity thresholds (`score ≥ 75`, `0 critical`, `≤ 1 high`).
+- **Interactive Finding Triage & Jump-to-Line** — Mark findings `Open`, `Resolved`, or `Ignored` (persisted in SQLite) with a live remediation progress bar, copyable fix patches, and clickable `Line X` pills that scroll and highlight that exact line in Source/Diff.
+- **Before vs. After Review Comparison** — Compare any two reviews side-by-side to inspect score deltas (`+38 Overall`, `+52 Security`) plus **Fixed**, **Newly Introduced**, and **Persisting** findings.
+- **OASIS SARIF 2.1.0 Export** — Export findings in the exact JSON format consumed by **GitHub Code Scanning**, alongside **Markdown** and **JSON** reports.
+- **Command Palette (`Ctrl+K` / `⌘+K`) & Toast Feedback** — Instant keyboard-driven spotlight launcher to jump between views, saved reviews, theme toggle, and Swagger docs.
 - **Streaming AI Follow-Up Chat (SSE)** — Ask grounded follow-up questions (*"Explain security risks"*, *"Show fix patches"*, *"Suggest unit tests"*) with live streamed responses persisted per review.
 - **Engineering Analytics Dashboard** — Score trend chart, severity/category breakdowns, language distribution, and KPI cards.
-- **Report Export & History** — Searchable/filterable review history with one-click **Markdown** and **JSON** exports.
-- **In-App Architecture & API Explorer** — Browse all 10 REST/SSE endpoints and jump straight into Swagger UI (`/docs`).
+- **In-App Architecture & API Explorer** — Browse all 14 REST/SSE endpoints and jump straight into Swagger UI (`/docs`).
 
 ---
 
@@ -58,9 +60,13 @@ flowchart LR
 | `GET` | `/api/v1/health` | Health status, DB check, active AI provider & model |
 | `GET` | `/api/v1/samples` | Curated code & PR diff demo presets |
 | `POST` | `/api/v1/reviews/analyze` | Analyze code/diff, compute scores, persist findings |
+| `POST` | `/api/v1/reviews/import-github` | SSRF-guarded import & analysis of public GitHub PRs/files |
+| `GET` | `/api/v1/reviews/compare` | Compare baseline vs target review (deltas & fixed/new issues) |
 | `GET` | `/api/v1/reviews` | List reviews (`search`, `language`, `limit`, `offset`) |
 | `GET` | `/api/v1/reviews/{id}` | Full review detail including findings and chat history |
+| `PATCH` | `/api/v1/reviews/findings/{id}` | Triage finding status (`open`, `resolved`, `ignored`) |
 | `GET` | `/api/v1/reviews/{id}/export` | Download Markdown (`?format=markdown`) or JSON report |
+| `GET` | `/api/v1/reviews/{id}/sarif` | Export findings as **OASIS SARIF 2.1.0** for GitHub Security |
 | `DELETE` | `/api/v1/reviews/{id}` | Delete review and cascade findings/messages |
 | `POST` | `/api/v1/reviews/{id}/chat` | Contextual Q&A (standard JSON response) |
 | `POST` | `/api/v1/reviews/{id}/chat/stream` | Contextual Q&A with Server-Sent Events streaming |

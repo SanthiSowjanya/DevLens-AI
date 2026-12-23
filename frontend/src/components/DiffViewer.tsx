@@ -1,16 +1,33 @@
+import { useEffect, useRef } from "react";
 import type { Finding, InputMode } from "../types";
 
 interface DiffViewerProps {
   code: string;
   inputMode: InputMode;
   findings: Finding[];
+  highlightedLine?: number | null;
 }
 
-export function DiffViewer({ code, inputMode, findings }: DiffViewerProps) {
+export function DiffViewer({
+  code,
+  inputMode,
+  findings,
+  highlightedLine,
+}: DiffViewerProps) {
   const flaggedLines = new Set<number>(
-    findings.map((f) => f.line_start).filter((n): n is number => n !== null),
+    findings
+      .filter((f) => f.status === "open")
+      .map((f) => f.line_start)
+      .filter((n): n is number => n !== null),
   );
   const lines = code.split(/\r?\n/);
+  const targetRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (highlightedLine && targetRef.current) {
+      targetRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [highlightedLine]);
 
   return (
     <div className="diff-view" role="region" aria-label="Source and diff viewer">
@@ -23,11 +40,13 @@ export function DiffViewer({ code, inputMode, findings }: DiffViewerProps) {
           else if (line.startsWith("-") && !line.startsWith("---")) kind = "del";
         }
         const flagged = flaggedLines.has(lineNo);
+        const isHighlighted = highlightedLine === lineNo;
         return (
           <div
             key={lineNo}
-            className={`diff-line ${kind} ${flagged ? "flagged" : ""}`}
-            title={flagged ? `Finding reported on line ${lineNo}` : undefined}
+            ref={isHighlighted ? targetRef : undefined}
+            className={`diff-line ${kind} ${flagged ? "flagged" : ""} ${isHighlighted ? "pulse-line" : ""}`}
+            title={flagged ? `Open finding reported on line ${lineNo}` : undefined}
           >
             <span className="diff-line-no">{lineNo}</span>
             <span>{line || " "}</span>

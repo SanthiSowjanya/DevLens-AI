@@ -33,10 +33,22 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expi
 
 
 def init_db() -> None:
-    """Create tables if they do not exist."""
+    """Create tables if they do not exist and apply lightweight SQLite column upgrades."""
+    from sqlalchemy import inspect, text
+
     from app import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+
+    # Ensure existing SQLite databases gain newly added Finding.status column safely
+    inspector = inspect(engine)
+    if "findings" in inspector.get_table_names():
+        columns = {col["name"] for col in inspector.get_columns("findings")}
+        if "status" not in columns:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE findings ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'open'")
+                )
 
 
 def get_db() -> Generator[Session, None, None]:

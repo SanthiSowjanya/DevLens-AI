@@ -1,9 +1,10 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type Category = "security" | "performance" | "bug" | "maintainability" | "style";
+export type FindingStatus = "open" | "resolved" | "ignored";
 export type InputMode = "code" | "diff";
 export type FocusArea = "security" | "performance" | "quality" | "architecture" | "bugs";
 export type ProviderChoice = "auto" | "gemini" | "openai" | "local";
-export type NavView = "studio" | "analytics" | "history" | "architecture";
+export type NavView = "studio" | "compare" | "analytics" | "history" | "architecture";
 
 export interface HealthResponse {
   status: "ok";
@@ -31,6 +32,7 @@ export interface Finding {
   suggestion: string;
   patch_code: string | null;
   confidence: number;
+  status: FindingStatus;
 }
 
 export interface ChatMessage {
@@ -58,6 +60,8 @@ export interface ReviewSummary {
   lines_of_code: number;
   analysis_ms: number;
   findings_count: number;
+  open_count: number;
+  resolved_count: number;
   critical_count: number;
   high_count: number;
   created_at: string;
@@ -86,6 +90,33 @@ export interface AnalyzePayload {
   code: string;
   focus_areas: FocusArea[];
   provider: ProviderChoice;
+}
+
+export interface GitHubImportPayload {
+  url: string;
+  focus_areas: FocusArea[];
+  provider: ProviderChoice;
+}
+
+export interface ComparisonFindingItem {
+  rule_id: string;
+  severity: Severity;
+  category: Category;
+  title: string;
+  line_start: number | null;
+  status: FindingStatus;
+}
+
+export interface ReviewComparison {
+  base: ReviewSummary;
+  target: ReviewSummary;
+  overall_delta: number;
+  security_delta: number;
+  performance_delta: number;
+  maintainability_delta: number;
+  resolved_findings: ComparisonFindingItem[];
+  new_findings: ComparisonFindingItem[];
+  persisting_findings: ComparisonFindingItem[];
 }
 
 export interface SamplePreset {
@@ -124,4 +155,10 @@ export interface AnalyticsData {
   language_breakdown: Record<string, number>;
   provider_breakdown: Record<string, number>;
   recent_trend: ScoreTrendPoint[];
+}
+
+export interface QualityGatePolicy {
+  minScore: number;
+  maxCritical: number;
+  maxHigh: number;
 }

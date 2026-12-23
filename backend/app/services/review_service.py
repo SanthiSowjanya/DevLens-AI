@@ -13,6 +13,10 @@ from app.models import ChatMessage, Finding, Review
 from app.schemas import (
     AnalyticsOut,
     AnalyzeRequest,
+    ComparisonFindingItem,
+    FindingOut,
+    FindingStatus,
+    ReviewComparisonOut,
     ReviewDetailOut,
     ReviewSummaryOut,
     ScoreTrendPoint,
@@ -42,8 +46,14 @@ def _to_summary(review: Review) -> ReviewSummaryOut:
         lines_of_code=review.lines_of_code,
         analysis_ms=review.analysis_ms,
         findings_count=len(findings),
-        critical_count=sum(1 for f in findings if f.severity == "critical"),
-        high_count=sum(1 for f in findings if f.severity == "high"),
+        open_count=sum(1 for f in findings if getattr(f, "status", "open") == "open"),
+        resolved_count=sum(1 for f in findings if getattr(f, "status", "open") == "resolved"),
+        critical_count=sum(
+            1 for f in findings if f.severity == "critical" and getattr(f, "status", "open") == "open"
+        ),
+        high_count=sum(
+            1 for f in findings if f.severity == "high" and getattr(f, "status", "open") == "open"
+        ),
         created_at=review.created_at,
     )
 
@@ -167,6 +177,118 @@ class ReviewService:
         db.delete(review)
         db.commit()
         return True
+
+    def update_finding_status(
+        self, db: Session, finding_id: str, new_status: FindingStatus
+    ) -> FindingOut | None:
+        finding = db.get(Finding, finding_id)
+        if not finding:
+            return None
+        finding.status = new_status
+        db.commit()
+        db.refresh(finding)
+        return FindingOut.model_validate(finding)
+
+    def compare_reviews(
+        self, db: Session, base_id: str, target_id: str
+    ) -> ReviewComparisonOut | None:
+        base_review = db.scalar(
+            select(Review).where(Review.id == base_id).options(selectinload(Review.findings))
+        )
+        target_review = db.scalar(
+            select(Review).where(Review.id == target_id).options(selectinload(Review.findings))
+        )
+        if not base_review or not target_review:
+            return None
+
+        def _sig(finding: Finding) -> tuple[str, str]:
+            return (finding.rule_id, finding.title.lower().strip())
+
+        base_map = {_sig(f): f for f in base_review.findings}
+        target_map = {_sig(f): f for f in target_review.findings}
+
+        def _to_item(f: Finding) -> ComparisonFindingItem:
+            return ComparisonFindingItem(
+                rule_id=f.rule_id,
+                severity=f.severity,  # type: ignore[arg-type]
+                category=f.category,  # type: ignore[arg-type]
+                title=f.title,
+                line_start=f.line_start,
+                status=getattr(f, "status", "open"),  # type: ignore[arg-type]
+            )
+
+        resolved = [_to_item(f) for key, f in base_map.items() if key not in target_map]
+        added = [_to_item(f) for key, f in target_map.items() if key not in base_map]
+        persisting = [_to_item(f) for key, f in target_map.items() if key in base_map]
+
+        return ReviewComparisonOut(
+            base=_to_summary(base_review),
+            target=_to_summary(target_review),
+            overall_delta=target_review.overall_score - base_review.overall_score,
+            security_delta=target_review.security_score - base_review.security_score,
+            performance_delta=target_review.performance_score - base_review.performance_score,
+            maintainability_delta=target_review.maintainability_score - base_review.maintainability_score,
+            resolved_findings=resolved,
+            new_findings=added,
+            persisting_findings=persisting,
+        )
+
+    def render_sarif_report(self, review: ReviewDetailOut) -> dict:
+        """Export review findings in OASIS SARIF 2.1.0 format for GitHub Code Scanning."""
+        level_map = {
+            "critical": "error",
+            "high": "error",
+            "medium": "warning",
+            "low": "note",
+            "info": "note",
+        }
+        rules_seen: dict[str, dict] = {}
+        results: list[dict] = []
+
+        for f in review.findings:
+            if f.status == "ignored":
+                continue
+            if f.rule_id not in rules_seen:
+                rules_seen[f.rule_id] = {
+                    "id": f.rule_id,
+                    "name": f.title,
+                    "shortDescription": {"text": f.title},
+                    "fullDescription": {"text": f.description},
+                    "help": {"text": f.suggestion},
+                    "properties": {"category": f.category, "severity": f.severity},
+                }
+            results.append(
+                {
+                    "ruleId": f.rule_id,
+                    "level": level_map.get(f.severity, "warning"),
+                    "message": {"text": f"{f.title}. {f.suggestion}"},
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {"uri": review.filename or "source"},
+                                "region": {"startLine": f.line_start or 1},
+                            }
+                        }
+                    ],
+                }
+            )
+
+        return {
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {
+                            "name": self.settings.app_name,
+                            "version": self.settings.app_version,
+                            "rules": list(rules_seen.values()),
+                        }
+                    },
+                    "results": results,
+                }
+            ],
+        }
 
     def get_analytics(self, db: Session) -> AnalyticsOut:
         reviews = db.scalars(

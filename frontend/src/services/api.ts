@@ -2,8 +2,12 @@ import type {
   AnalyticsData,
   AnalyzePayload,
   ChatMessage,
+  Finding,
+  FindingStatus,
+  GitHubImportPayload,
   HealthResponse,
   ProviderChoice,
+  ReviewComparison,
   ReviewDetail,
   ReviewList,
   SamplePreset,
@@ -75,6 +79,23 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  importGitHub: (payload: GitHubImportPayload) =>
+    request<ReviewDetail>("/api/v1/reviews/import-github", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  compareReviews: (baseId: string, targetId: string) =>
+    request<ReviewComparison>(
+      `/api/v1/reviews/compare?base_id=${encodeURIComponent(baseId)}&target_id=${encodeURIComponent(targetId)}`,
+    ),
+
+  updateFindingStatus: (findingId: string, status: FindingStatus) =>
+    request<Finding>(`/api/v1/reviews/findings/${findingId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+
   deleteReview: (id: string) =>
     request<void>(`/api/v1/reviews/${id}`, {
       method: "DELETE",
@@ -82,6 +103,8 @@ export const api = {
 
   exportUrl: (id: string, format: "markdown" | "json") =>
     `${API_BASE}/api/v1/reviews/${id}/export?format=${format}`,
+
+  sarifUrl: (id: string) => `${API_BASE}/api/v1/reviews/${id}/sarif`,
 
   async streamChat(
     reviewId: string,
